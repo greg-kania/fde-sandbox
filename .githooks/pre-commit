@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -e
+
+echo "Running quality gate: ruff + pytest..."
+.venv/bin/ruff check .
+.venv/bin/pytest -q
