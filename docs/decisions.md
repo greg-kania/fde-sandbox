@@ -47,3 +47,23 @@ into the image, source, or logs.
   availability become deployment dependencies.
 - Scale-to-zero reduces idle compute cost, but startup latency and per-run
   resource limits remain tradeoffs to monitor.
+
+## ADR-004: Passwordless CI/CD via GCP Workload Identity Federation (OIDC)
+
+### Options considered
+
+| Dimension | Static service-account JSON key | Workload Identity Federation (OIDC) |
+|---|---|---|
+| Credential lifetime | Long-lived key can remain usable until revoked or rotated. | GitHub receives short-lived OIDC credentials exchanged for short-lived GCP access; no downloadable key persists. |
+| Rotation burden | Key generation, secure storage, rotation, revocation, and leakage response are continuous operational tasks. | GCP and GitHub issue and expire exchange credentials automatically; configure trust and role bindings once. |
+| Blast radius | Any leak exposes the full service-account key identity until detected and revoked. | Trust is scoped to the OIDC provider, repository, and `main` branch, and impersonation is limited to the CI Service Account role. |
+| Enterprise org-policy compatibility | Often incompatible with `iam.disableServiceAccountKeyCreation`; static-key creation, distribution, and storage are disallowed or unacceptable. | No service-account JSON key is created, so it works with key-creation restrictions and supports auditable branch-scoped federation. |
+
+### Decision
+
+Use GCP Workload Identity Federation with GitHub OIDC for CI/CD. This repository
+**must not create, store, export, or use static service-account JSON keys**.
+GitHub Actions must use `google-github-actions/auth@v3`, restricted to
+`greg-kania/fde-sandbox` and the `main` branch, and impersonate only the
+designated CI Deployer Service Account. Runtime Cloud Run Jobs must use their
+own attached Pipeline Runtime Service Account rather than CI credentials.
